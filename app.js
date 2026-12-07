@@ -3,6 +3,7 @@ import {
   getAuth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  updatePassword,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -37,26 +38,46 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Instance secondaire pour créer ou mettre à jour un compte archiviste sans déconnecter le Super Admin
+// Instance secondaire pour créer ou modifier un compte archiviste sans déconnecter le Super Admin
 const secondaryApp = initializeApp(firebaseConfig, "SecondaryApp");
 const secondaryAuth = getAuth(secondaryApp);
 
 // Éléments UI
 const toastEl = document.getElementById("toast");
+
+// Barre de suggestion en haut (modèle Google Traduction)
 const suggestionBar = document.getElementById("archive-suggestion-bar");
 const detectedFileNameEl = document.getElementById("detected-file-name");
 const detectedFileDeptEl = document.getElementById("detected-file-dept");
 const btnConfirmArchive = document.getElementById("btn-confirm-archive");
 const btnIgnoreArchive = document.getElementById("btn-ignore-archive");
 
+// Vue Lien Département
 const agentInstallView = document.getElementById("agent-install-view");
+const agentDeptTitle = document.getElementById("agent-dept-title");
 const agentCompanyLabel = document.getElementById("agent-company-label");
-const agentDeptLabel = document.getElementById("agent-dept-label");
-const agentStatusMessage = document.getElementById("agent-status-message");
-const btnActivateAgent = document.getElementById("btn-activate-agent");
-const agentActivePanel = document.getElementById("agent-active-panel");
+const stepInstallBox = document.getElementById("step-install-box");
+const btnStepInstall = document.getElementById("btn-step-install");
+const stepActivateBox = document.getElementById("step-activate-box");
+const btnStepActivate = document.getElementById("btn-step-activate");
+const stepBackgroundBox = document.getElementById("step-background-box");
 const testFilePicker = document.getElementById("test-file-picker");
+const agentError = document.getElementById("agent-error");
 
+// Vue Lien Archiviste
+const archivistPortalView = document.getElementById("archivist-portal-view");
+const portalCompanyTitle = document.getElementById("portal-company-title");
+const portalInstallStep = document.getElementById("portal-install-step");
+const btnPortalInstall = document.getElementById("btn-portal-install");
+const portalAuthStep = document.getElementById("portal-auth-step");
+const portalLoginForm = document.getElementById("portal-login-form");
+const portalEmailInput = document.getElementById("portal-email");
+const portalPasswordLabel = document.getElementById("portal-password-label");
+const portalPasswordInput = document.getElementById("portal-password");
+const portalSubmitBtn = document.getElementById("portal-submit-btn");
+const portalError = document.getElementById("portal-error");
+
+// Connexion Super Admin & Dashboards
 const loginView = document.getElementById("login-view");
 const superAdminView = document.getElementById("super-admin-view");
 const archivistView = document.getElementById("archivist-view");
@@ -94,15 +115,17 @@ let selectedDepartmentId = null;
 let allArchives = [];
 let allDepartments = [];
 
-// Contexte Agent Département (quand ouvert via lien ?install=agent&company=...&dept=...&token=...)
+// Paramètres d'URL
 const urlParams = new URLSearchParams(window.location.search);
 const isAgentInstallMode = urlParams.get("install") === "agent";
-const installCompanyId = urlParams.get("company") || "";
-const installDeptId = urlParams.get("dept") || "";
-const installToken = urlParams.get("token") || "";
+const isArchivistPortalMode = urlParams.get("role") === "archivist";
+const targetCompanyId = urlParams.get("company") || "";
+const targetDeptId = urlParams.get("dept") || "";
+const targetToken = urlParams.get("token") || "";
 
-let agentContext = null; // { companyId, companyName, deptId, deptName, token }
+let agentContext = null;
 let pendingDetectedFile = null;
+let portalCompanyData = null;
 
 function showToast(message) {
   toastEl.textContent = message;
@@ -110,7 +133,7 @@ function showToast(message) {
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => {
     toastEl.classList.add("hidden");
-  }, 3200);
+  }, 3000);
 }
 
 function normalizeText(str = "") {
@@ -146,16 +169,14 @@ function buildLinkCardHtml(title, url) {
   `;
 }
 
-// Bouton Copier sur les liens générés
 document.addEventListener("click", async (e) => {
   const btn = e.target.closest(".copy-link-btn");
   if (!btn) return;
-  const url = btn.dataset.url;
   try {
-    await navigator.clipboard.writeText(url);
-    showToast("Lien copié !");
+    await navigator.clipboard.writeText(btn.dataset.url);
+    showToast("Lien copié");
   } catch {
-    showToast("Sélectionnez le lien pour le copier.");
+    showToast("Copie impossible");
   }
 });
 
@@ -164,6 +185,7 @@ function hideAllViews() {
   superAdminView.classList.add("hidden");
   archivistView.classList.add("hidden");
   agentInstallView.classList.add("hidden");
+  archivistPortalView.classList.add("hidden");
 }
 
 function cleanupListeners() {
@@ -172,96 +194,93 @@ function cleanupListeners() {
   if (unsubArchives) { unsubArchives(); unsubArchives = null; }
 }
 
-// ==================== AGENT DÉPARTEMENT (INSTALLATION + SUGGESTION ARCHIVER / IGNORER) ====================
-function getLocalStorageKey() {
-  return `archiplus_agent_${installCompanyId}_${installDeptId}`;
+// ==================== 1. LIEN DÉPARTEMENT : INSTALLER -> ACTIVER -> ARRIÈRE-PLAN ====================
+function getAgentStorageKey() {
+  return `archiplus_agent_${targetCompanyId}_${targetDeptId}`;
 }
 
-async function initAgentInstallFlow() {
+async function initAgentFlow() {
   hideAllViews();
   agentInstallView.classList.remove("hidden");
 
-  if (!installCompanyId || !installDeptId) {
-    agentCompanyLabel.textContent = "Lien incomplet";
-    agentDeptLabel.textContent = "Paramètres de société ou de département manquants.";
-    btnActivateAgent.disabled = true;
+  if (!targetCompanyId || !targetDeptId) {
+    agentError.textContent = "Lien département incomplet.";
+    btnStepInstall.disabled = true;
     return;
   }
 
   try {
-    const compSnap = await getDoc(doc(db, "companies", installCompanyId));
+    const compSnap = await getDoc(doc(db, "companies", targetCompanyId));
     if (!compSnap.exists()) {
-      agentCompanyLabel.textContent = "Société introuvable";
-      btnActivateAgent.disabled = true;
+      agentError.textContent = "Société introuvable.";
+      btnStepInstall.disabled = true;
       return;
     }
 
     const comp = compSnap.data();
-    agentCompanyLabel.textContent = "Société : " + comp.name;
+    agentCompanyLabel.textContent = comp.name;
 
     if (comp.status !== "active") {
-      agentDeptLabel.textContent = "Société actuellement bloquée par l'administrateur.";
-      btnActivateAgent.disabled = true;
+      agentError.textContent = "Société bloquée.";
+      btnStepInstall.disabled = true;
       return;
     }
 
-    const deptSnap = await getDoc(doc(db, "companies", installCompanyId, "departments", installDeptId));
+    const deptSnap = await getDoc(doc(db, "companies", targetCompanyId, "departments", targetDeptId));
     if (!deptSnap.exists()) {
-      agentDeptLabel.textContent = "Département introuvable";
-      btnActivateAgent.disabled = true;
+      agentError.textContent = "Département introuvable.";
+      btnStepInstall.disabled = true;
       return;
     }
 
     const dept = deptSnap.data();
-    agentDeptLabel.textContent = "Département : " + dept.name;
+    agentDeptTitle.textContent = dept.name;
 
-    if (dept.installToken && installToken && dept.installToken !== installToken) {
-      agentStatusMessage.textContent = "Ce lien d'installation n'est plus valide.";
-      btnActivateAgent.disabled = true;
+    if (dept.installToken && targetToken && dept.installToken !== targetToken) {
+      agentError.textContent = "Lien invalide.";
+      btnStepInstall.disabled = true;
       return;
     }
 
-    const saved = localStorage.getItem(getLocalStorageKey());
-    if (saved) {
-      agentContext = JSON.parse(saved);
-      setAgentActivatedUI();
-    }
-  } catch (err) {
-    agentStatusMessage.textContent = "Impossible de vérifier ce lien : " + err.message;
-  }
-}
-
-function setAgentActivatedUI() {
-  agentStatusMessage.classList.add("hidden");
-  btnActivateAgent.classList.add("hidden");
-  agentActivePanel.classList.remove("hidden");
-}
-
-btnActivateAgent.addEventListener("click", async () => {
-  try {
-    const compSnap = await getDoc(doc(db, "companies", installCompanyId));
-    const deptSnap = await getDoc(doc(db, "companies", installCompanyId, "departments", installDeptId));
-    if (!compSnap.exists() || !deptSnap.exists()) return;
-
     agentContext = {
-      companyId: installCompanyId,
-      companyName: compSnap.data().name,
-      deptId: installDeptId,
-      deptName: deptSnap.data().name,
-      token: installToken,
-      activatedAt: new Date().toISOString()
+      companyId: targetCompanyId,
+      companyName: comp.name,
+      deptId: targetDeptId,
+      deptName: dept.name
     };
 
-    localStorage.setItem(getLocalStorageKey(), JSON.stringify(agentContext));
-    setAgentActivatedUI();
-    showToast("Agent activé pour le département " + agentContext.deptName);
+    const saved = localStorage.getItem(getAgentStorageKey());
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.installed && parsed.activated) {
+        stepInstallBox.classList.add("hidden");
+        stepActivateBox.classList.add("hidden");
+        stepBackgroundBox.classList.remove("hidden");
+      } else if (parsed.installed) {
+        stepInstallBox.classList.add("hidden");
+        stepActivateBox.classList.remove("hidden");
+      }
+    }
   } catch (err) {
-    showToast("Erreur d'activation : " + err.message);
+    agentError.textContent = err.message;
   }
+}
+
+btnStepInstall.addEventListener("click", () => {
+  localStorage.setItem(getAgentStorageKey(), JSON.stringify({ installed: true, activated: false }));
+  stepInstallBox.classList.add("hidden");
+  stepActivateBox.classList.remove("hidden");
+  showToast("Installé");
 });
 
-// Détection d'un fichier -> affiche la suggestion en haut (sans envoi automatique)
-function suggestArchiveForFile(file) {
+btnStepActivate.addEventListener("click", () => {
+  localStorage.setItem(getAgentStorageKey(), JSON.stringify({ installed: true, activated: true }));
+  stepActivateBox.classList.add("hidden");
+  stepBackgroundBox.classList.remove("hidden");
+  showToast("Activé");
+});
+
+function showArchiveSuggestion(file) {
   if (!agentContext || !file) return;
   pendingDetectedFile = file;
   detectedFileNameEl.textContent = file.name;
@@ -272,19 +291,16 @@ function suggestArchiveForFile(file) {
 testFilePicker.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (file) {
-    suggestArchiveForFile(file);
+    showArchiveSuggestion(file);
   }
 });
 
-// Choix 1 : Ignorer (ne rien envoyer)
 btnIgnoreArchive.addEventListener("click", () => {
   pendingDetectedFile = null;
   testFilePicker.value = "";
   suggestionBar.classList.add("hidden");
-  showToast("Fichier ignoré.");
 });
 
-// Choix 2 : Archiver (envoi uniquement après confirmation explicite de l'employé)
 btnConfirmArchive.addEventListener("click", async () => {
   if (!pendingDetectedFile || !agentContext) return;
   const file = pendingDetectedFile;
@@ -306,7 +322,6 @@ btnConfirmArchive.addEventListener("click", async () => {
       docType: ext.toUpperCase(),
       docDate: today,
       fileSizeBytes: file.size || 0,
-      archivedVia: "agent_dept_prompt",
       searchTokens: normalizeText(`${file.name} ${generatedFileName} ${agentContext.deptName} ${ext} ${today}`)
         .split(/\s+/)
         .filter(Boolean),
@@ -320,15 +335,100 @@ btnConfirmArchive.addEventListener("click", async () => {
     pendingDetectedFile = null;
     testFilePicker.value = "";
     suggestionBar.classList.add("hidden");
-    showToast(`Archivé dans ${agentContext.deptName} !`);
+    showToast("Archivé");
   } catch (err) {
-    showToast("Erreur lors de l'archivage : " + err.message);
+    showToast("Erreur : " + err.message);
   } finally {
     btnConfirmArchive.disabled = false;
   }
 });
 
-// ==================== CONNEXION (SUPER ADMIN & ARCHIVISTE) ====================
+// ==================== 2. LIEN ARCHIVISTE : INSTALLATION + PREMIÈRE CONNEXION OU CONNEXION ====================
+function getArchivistInstallStorageKey() {
+  return `archiplus_archivist_installed_${targetCompanyId}`;
+}
+
+async function initArchivistPortal() {
+  hideAllViews();
+  archivistPortalView.classList.remove("hidden");
+
+  if (!targetCompanyId) {
+    portalError.textContent = "Lien archiviste invalide.";
+    return;
+  }
+
+  const compSnap = await getDoc(doc(db, "companies", targetCompanyId));
+  if (!compSnap.exists()) {
+    portalError.textContent = "Société introuvable.";
+    return;
+  }
+
+  portalCompanyData = { id: compSnap.id, ...compSnap.data() };
+  portalCompanyTitle.textContent = portalCompanyData.name + " — Archiviste";
+
+  if (portalCompanyData.archivistEmail) {
+    portalEmailInput.value = portalCompanyData.archivistEmail;
+  }
+
+  const isFirstLogin = !portalCompanyData.passwordSetByArchivist;
+  if (isFirstLogin) {
+    portalPasswordLabel.textContent = "Définissez votre mot de passe (première connexion)";
+    portalSubmitBtn.textContent = "Définir le mot de passe et ouvrir";
+  } else {
+    portalPasswordLabel.textContent = "Mot de passe";
+    portalSubmitBtn.textContent = "Se connecter";
+  }
+
+  if (localStorage.getItem(getArchivistInstallStorageKey()) === "true") {
+    portalInstallStep.classList.add("hidden");
+    portalAuthStep.classList.remove("hidden");
+  }
+}
+
+btnPortalInstall.addEventListener("click", () => {
+  localStorage.setItem(getArchivistInstallStorageKey(), "true");
+  portalInstallStep.classList.add("hidden");
+  portalAuthStep.classList.remove("hidden");
+  showToast("Application Archiviste installée");
+});
+
+portalLoginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  portalError.textContent = "";
+
+  const email = portalEmailInput.value.trim();
+  const password = portalPasswordInput.value;
+
+  if (!portalCompanyData) return;
+
+  if (
+    portalCompanyData.archivistEmail &&
+    email.toLowerCase() !== portalCompanyData.archivistEmail.toLowerCase()
+  ) {
+    portalError.textContent = "Cet e-mail ne correspond pas à l'archiviste de cette société.";
+    return;
+  }
+
+  const isFirstLogin = !portalCompanyData.passwordSetByArchivist;
+
+  try {
+    if (isFirstLogin) {
+      // Connexion avec le mot de passe initial défini par le Super Admin, puis définition du propre mot de passe de l'archiviste
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      await updatePassword(cred.user, password);
+      await updateDoc(doc(db, "companies", portalCompanyData.id), {
+        passwordSetByArchivist: true,
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (err) {
+    portalError.textContent = "Connexion impossible. Vérifiez l'e-mail ou le mot de passe.";
+  }
+});
+
+// ==================== CONNEXION SUPER ADMIN ====================
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   loginError.textContent = "";
@@ -351,7 +451,7 @@ document.getElementById("logout-btn-archivist").addEventListener("click", handle
 
 onAuthStateChanged(auth, async (user) => {
   if (isAgentInstallMode) {
-    initAgentInstallFlow();
+    initAgentFlow();
     return;
   }
 
@@ -361,7 +461,11 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) {
     currentUser = null;
     currentUserData = null;
-    loginView.classList.remove("hidden");
+    if (isArchivistPortalMode) {
+      initArchivistPortal();
+    } else {
+      loginView.classList.remove("hidden");
+    }
     return;
   }
 
@@ -472,6 +576,7 @@ createCompanyForm.addEventListener("submit", async (e) => {
       status: "active",
       archivistEmail: archEmail,
       archivistUid: archUid,
+      passwordSetByArchivist: false,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
@@ -480,7 +585,7 @@ createCompanyForm.addEventListener("submit", async (e) => {
     const archivistUrl = `${baseUrl}?role=archivist&company=${encodeURIComponent(companyId)}`;
     const linksHtml = [
       `<p><strong>Société :</strong> ${companyName}</p>`,
-      buildLinkCardHtml("Lien Mère — Espace Archiviste (Boîte de réception)", archivistUrl)
+      buildLinkCardHtml("Lien Archiviste", archivistUrl)
     ];
 
     for (const deptName of deptNames) {
@@ -507,12 +612,12 @@ createCompanyForm.addEventListener("submit", async (e) => {
       <input type="text" class="dept-input" value="Ressources Humaines" required />
       <input type="text" class="dept-input" value="Transport" required />
     `;
-    showToast("Société créée avec succès !");
+    showToast("Société créée !");
   } catch (err) {
     if (err.code === "auth/email-already-in-use") {
       showToast("Erreur : cet e-mail d'archiviste est déjà utilisé.");
     } else {
-      showToast("Erreur lors de la création : " + err.message);
+      showToast("Erreur : " + err.message);
     }
   }
 });
@@ -548,7 +653,7 @@ companiesListEl.addEventListener("click", async (e) => {
     const archivistUrl = `${baseUrl}?role=archivist&company=${encodeURIComponent(companyId)}`;
     const parts = [
       `<p><strong>Société :</strong> ${btn.dataset.name}</p>`,
-      buildLinkCardHtml("Lien Mère — Espace Archiviste (Boîte de réception)", archivistUrl)
+      buildLinkCardHtml("Lien Archiviste", archivistUrl)
     ];
     deptSnap.forEach((d) => {
       const data = d.data();
@@ -610,6 +715,7 @@ editArchivistForm.addEventListener("submit", async (e) => {
     await updateDoc(doc(db, "companies", companyId), {
       archivistEmail: newEmail,
       archivistUid: finalUid,
+      passwordSetByArchivist: false,
       updatedAt: serverTimestamp()
     });
 
@@ -624,7 +730,7 @@ editArchivistForm.addEventListener("submit", async (e) => {
   }
 });
 
-// ==================== ARCHIVISTE (BOÎTE DE RÉCEPTION CENTRALE) ====================
+// ==================== DASHBOARD ARCHIVISTE ====================
 async function initArchivist(companyId) {
   archivistView.classList.remove("hidden");
   archivistUserBadge.textContent = "Archiviste : " + currentUser.email;
@@ -636,7 +742,7 @@ async function initArchivist(companyId) {
   }
 
   const comp = compSnap.data();
-  archivistCompanyTitle.textContent = comp.name + " — Boîte d'archives";
+  archivistCompanyTitle.textContent = comp.name + " — Archives";
 
   if (comp.status !== "active") {
     suspendedBanner.classList.remove("hidden");
