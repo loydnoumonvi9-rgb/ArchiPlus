@@ -3,60 +3,83 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArchiPlus — Gestion d'archives</title>
+  <title>ArchiPlus</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="toast" class="toast hidden"></div>
 
-  <!-- BANDEAU DISCRET DE SUGGESTION D'ARCHIVAGE (AGENT DÉPARTEMENT ACTIVÉ) -->
-  <div id="archive-suggestion-bar" class="suggestion-bar hidden">
-    <div class="suggestion-text">
-      <strong>ArchiPlus</strong> — Fichier détecté : <span id="detected-file-name">document.pdf</span>
+  <!-- BARRE DE SUGGESTION EN HAUT (STYLE GOOGLE TRADUCTION) -->
+  <div id="archive-suggestion-bar" class="translate-bar hidden">
+    <div class="translate-bar-left">
+      <span class="translate-logo">ArchiPlus</span>
+      <span>Fichier détecté : <strong id="detected-file-name"></strong></span>
       <span id="detected-file-dept" class="dept-tag"></span>
     </div>
-    <div class="suggestion-actions">
-      <button id="btn-confirm-archive" type="button" class="btn btn-small btn-success">Archiver</button>
+    <div class="translate-bar-right">
+      <button id="btn-confirm-archive" type="button" class="btn btn-small btn-primary">Archiver</button>
       <button id="btn-ignore-archive" type="button" class="btn btn-small btn-secondary">Ignorer</button>
     </div>
   </div>
 
-  <!-- ÉCRAN D'INSTALLATION ET D'ACTIVATION D'UN LIEN DE DÉPARTEMENT -->
+  <!-- 1. LIEN DÉPARTEMENT : INSTALLER -> ACTIVER -> ARRIÈRE-PLAN -->
   <section id="agent-install-view" class="auth-wrapper hidden">
     <div class="card install-card">
-      <span class="badge">Agent Département</span>
-      <h1 style="margin-top:8px;">Installer ArchiPlus</h1>
-      <p id="agent-company-label" class="subtitle">Chargement de la société...</p>
-      <p id="agent-dept-label" class="muted">Chargement du département...</p>
+      <h2 id="agent-dept-title">Département</h2>
+      <p id="agent-company-label" class="muted"></p>
 
-      <div id="agent-status-message" class="info-box">
-        Cliquez sur <strong>Installer et activer</strong> pour lier ce poste à votre département et activer la suggestion d'archivage.
+      <div id="step-install-box">
+        <button id="btn-step-install" type="button" class="btn btn-primary full-width">Installer</button>
       </div>
 
-      <button id="btn-activate-agent" type="button" class="btn btn-primary full-width">
-        Installer et activer sur ce poste
-      </button>
+      <div id="step-activate-box" class="hidden">
+        <button id="btn-step-activate" type="button" class="btn btn-success full-width">Activer</button>
+      </div>
 
-      <div id="agent-active-panel" class="hidden" style="margin-top:16px;">
-        <div class="active-badge-box">
-          Agent activé pour ce département. La suggestion <strong>Archiver / Ignorer</strong> apparaît en haut lorsqu'un fichier est détecté.
-        </div>
+      <div id="step-background-box" class="hidden" style="margin-top:14px;">
+        <div class="active-badge-box">Activé en arrière-plan.</div>
+        <label for="test-file-picker" style="margin-top:12px;">Simuler l'apparition d'un fichier (PDF, PNG, etc.)</label>
+        <input id="test-file-picker" type="file" />
+      </div>
 
-        <label for="test-file-picker" style="margin-top:14px;">Tester la détection d'un fichier (PDF, Word, Excel, image...)</label>
-        <input id="test-file-picker" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png" />
+      <p id="agent-error" class="error-text"></p>
+    </div>
+  </section>
+
+  <!-- 2. LIEN ARCHIVISTE : INSTALLATION + PREMIÈRE CONNEXION (DÉFINIR MOT DE PASSE) OU CONNEXION -->
+  <section id="archivist-portal-view" class="auth-wrapper hidden">
+    <div class="card auth-card">
+      <h2 id="portal-company-title">Espace Archiviste</h2>
+
+      <div id="portal-install-step">
+        <p class="muted">Installer l'application Archiviste</p>
+        <button id="btn-portal-install" type="button" class="btn btn-primary full-width">Installer</button>
+      </div>
+
+      <div id="portal-auth-step" class="hidden">
+        <form id="portal-login-form">
+          <label for="portal-email">Adresse e-mail</label>
+          <input id="portal-email" type="email" required placeholder="archiviste@societe.com" />
+
+          <label id="portal-password-label" for="portal-password">Mot de passe</label>
+          <input id="portal-password" type="password" minlength="6" required placeholder="••••••••" />
+
+          <button id="portal-submit-btn" type="submit" class="btn btn-primary full-width">Continuer</button>
+        </form>
+        <p id="portal-error" class="error-text"></p>
       </div>
     </div>
   </section>
 
-  <!-- ÉCRAN DE CONNEXION (SUPER ADMIN & ARCHIVISTE) -->
+  <!-- CONNEXION SUPER ADMIN (PAGE PRINCIPALE SANS LIEN SPÉCIAL) -->
   <section id="login-view" class="auth-wrapper">
     <div class="card auth-card">
       <h1>ArchiPlus</h1>
-      <p class="subtitle">Connexion Super Admin &amp; Archiviste</p>
+      <p class="subtitle">Connexion Super Admin</p>
 
       <form id="login-form">
         <label for="login-email">Adresse e-mail</label>
-        <input id="login-email" type="email" required placeholder="exemple@entreprise.com" />
+        <input id="login-email" type="email" required placeholder="admin@exemple.com" />
 
         <label for="login-password">Mot de passe</label>
         <input id="login-password" type="password" required placeholder="••••••••" />
@@ -78,7 +101,6 @@
     </header>
 
     <main class="container">
-      <!-- Création d'une société -->
       <div class="card">
         <h3>Créer une nouvelle société</h3>
         <form id="create-company-form">
@@ -108,21 +130,17 @@
         </form>
       </div>
 
-      <!-- Liens générés après création -->
       <div id="generated-links-box" class="card hidden">
-        <h3>Liens générés (cliquables et partageables)</h3>
-        <p class="muted">Le lien Archiviste ouvre la boîte de réception centrale. Chaque lien Département installe l'agent lié à sa case.</p>
+        <h3>Liens générés</h3>
         <div id="generated-links-content"></div>
       </div>
 
-      <!-- Liste des sociétés -->
       <div class="card">
         <h3>Sociétés clientes</h3>
         <div id="companies-list" class="companies-grid"></div>
       </div>
     </main>
 
-    <!-- Modale : Modifier l'archiviste -->
     <div id="edit-archivist-modal" class="modal hidden">
       <div class="modal-content card">
         <h3>Modifier l'archiviste</h3>
@@ -146,7 +164,7 @@
     </div>
   </section>
 
-  <!-- ESPACE ARCHIVISTE -->
+  <!-- DASHBOARD ARCHIVISTE -->
   <section id="archivist-view" class="app-wrapper hidden">
     <header class="topbar">
       <div>
@@ -162,14 +180,12 @@
       </div>
 
       <div id="archivist-active-content">
-        <!-- Cases dynamiques par département -->
         <div class="section-header">
           <h3>Départements</h3>
           <button id="reset-dept-filter-btn" class="btn btn-small btn-outline hidden">Voir tous les départements</button>
         </div>
         <div id="departments-cards" class="dept-cards-grid"></div>
 
-        <!-- Recherche type Google Drive -->
         <div class="card search-card">
           <h3>Recherche rapide dans les archives</h3>
           <input
