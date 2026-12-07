@@ -22,15 +22,23 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// REMPLACE CES VALEURS PAR TON PROPRE BLOC firebaseConfig (Étape 7)
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "TON_API_KEY",
-  authDomain: "TON_PROJECT_ID.firebaseapp.com",
-  projectId: "TON_PROJECT_ID",
-  storageBucket: "TON_PROJECT_ID.appspot.com",
-  messagingSenderId: "TON_SENDER_ID",
-  appId: "TON_APP_ID"
+  apiKey: "AIzaSyBRVnGoQWG_LGNC42c_KUfcrq1DaMDA2A8",
+  authDomain: "archiplus-2b913.firebaseapp.com",
+  projectId: "archiplus-2b913",
+  storageBucket: "archiplus-2b913.firebasestorage.app",
+  messagingSenderId: "835749879928",
+  appId: "1:835749879928:web:c6c3ce771f8cd227f60d8d"
 };
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
