@@ -15,41 +15,50 @@ body {
   display: none !important;
 }
 
-/* Bandeau discret en haut (suggestion Archiver / Ignorer) */
-.suggestion-bar {
+/* Barre de suggestion en haut (modèle Google Traduction) */
+.translate-bar {
   position: sticky;
   top: 0;
-  z-index: 60;
-  background: #0f172a;
-  color: #ffffff;
-  padding: 10px 16px;
+  z-index: 70;
+  background: #ffffff;
+  border-bottom: 1px solid #cbd5e1;
+  padding: 8px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
-.suggestion-text {
-  font-size: 14px;
+.translate-bar-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  font-size: 13px;
   flex-wrap: wrap;
 }
 
-.dept-tag {
-  background: #2563eb;
-  color: #ffffff;
-  font-size: 12px;
+.translate-logo {
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #eff6ff;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
 }
 
-.suggestion-actions {
+.translate-bar-right {
   display: flex;
   gap: 8px;
+}
+
+.dept-tag {
+  background: #e2e8f0;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 .auth-wrapper {
@@ -62,25 +71,17 @@ body {
 
 .auth-card, .install-card {
   width: 100%;
-  max-width: 440px;
-}
-
-.info-box {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1e3a8a;
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 14px;
+  max-width: 420px;
 }
 
 .active-badge-box {
   background: #dcfce7;
   border: 1px solid #86efac;
   color: #166534;
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: 8px;
   font-size: 14px;
+  font-weight: 600;
 }
 
 .container {
@@ -214,6 +215,7 @@ input:focus {
 .btn-success {
   background: #16a34a;
   color: #ffffff;
+  margin-top: 16px;
 }
 
 .btn-small {
