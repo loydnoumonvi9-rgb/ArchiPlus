@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArchiPlus — Gestion d'archives</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- ÉCRAN DE CONNEXION -->
+  <section id="login-view" class="auth-wrapper">
+    <div class="card auth-card">
+      <h1>ArchiPlus</h1>
+      <p class="subtitle">Connexion Super Admin &amp; Archiviste</p>
+
+      <form id="login-form">
+        <label for="login-email">Adresse e-mail</label>
+        <input id="login-email" type="email" required placeholder="exemple@entreprise.com" />
+
+        <label for="login-password">Mot de passe</label>
+        <input id="login-password" type="password" required placeholder="••••••••" />
+
+        <button type="submit" class="btn btn-primary full-width">Se connecter</button>
+      </form>
+      <p id="login-error" class="error-text"></p>
+    </div>
+  </section>
+
+  <!-- ESPACE SUPER ADMIN -->
+  <section id="super-admin-view" class="app-wrapper hidden">
+    <header class="topbar">
+      <div>
+        <h2>ArchiPlus — Super Admin</h2>
+        <span id="admin-email-badge" class="badge"></span>
+      </div>
+      <button id="logout-btn-admin" class="btn btn-secondary">Déconnexion</button>
+    </header>
+
+    <main class="container">
+      <!-- Création d'une société -->
+      <div class="card">
+        <h3>Créer une nouvelle société</h3>
+        <form id="create-company-form">
+          <label for="company-name">Nom de la société</label>
+          <input id="company-name" type="text" required placeholder="Ex. Groupe Atlantique" />
+
+          <div class="form-row-header">
+            <label>Départements de la société</label>
+            <button type="button" id="add-dept-btn" class="btn btn-small btn-outline">+ Ajouter un département</button>
+          </div>
+          <div id="departments-inputs" class="dept-inputs-list">
+            <input type="text" class="dept-input" value="Comptabilité" required />
+            <input type="text" class="dept-input" value="Ressources Humaines" required />
+            <input type="text" class="dept-input" value="Transport" required />
+          </div>
+
+          <hr class="divider" />
+          <h4>Compte de l'archiviste de cette société</h4>
+
+          <label for="archivist-email">E-mail de l'archiviste (unique)</label>
+          <input id="archivist-email" type="email" required placeholder="archiviste@societe.com" />
+
+          <label for="archivist-password">Mot de passe initial de l'archiviste</label>
+          <input id="archivist-password" type="password" minlength="6" required placeholder="Minimum 6 caractères" />
+
+          <button type="submit" class="btn btn-primary full-width">Créer la société et générer les liens</button>
+        </form>
+      </div>
+
+      <!-- Liens générés après création -->
+      <div id="generated-links-box" class="card hidden">
+        <h3>Liens d'installation générés</h3>
+        <p class="muted">Partagez chaque lien au département correspondant ou à l'archiviste.</p>
+        <div id="generated-links-content"></div>
+      </div>
+
+      <!-- Liste des sociétés -->
+      <div class="card">
+        <h3>Sociétés clientes</h3>
+        <div id="companies-list" class="companies-grid"></div>
+      </div>
+    </main>
+
+    <!-- Modale : Modifier l'archiviste -->
+    <div id="edit-archivist-modal" class="modal hidden">
+      <div class="modal-content card">
+        <h3>Modifier l'archiviste</h3>
+        <p id="edit-archivist-company-label" class="muted"></p>
+        <form id="edit-archivist-form">
+          <input type="hidden" id="edit-company-id" />
+          <input type="hidden" id="edit-old-archivist-uid" />
+
+          <label for="edit-archivist-email">Nouvelle adresse e-mail (doit être unique)</label>
+          <input id="edit-archivist-email" type="email" required />
+
+          <label for="edit-archivist-password">Nouveau mot de passe (optionnel)</label>
+          <input id="edit-archivist-password" type="password" minlength="6" placeholder="Laisser vide pour ne pas changer" />
+
+          <div class="modal-actions">
+            <button type="button" id="cancel-edit-archivist" class="btn btn-secondary">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESPACE ARCHIVISTE -->
+  <section id="archivist-view" class="app-wrapper hidden">
+    <header class="topbar">
+      <div>
+        <h2 id="archivist-company-title">Archives</h2>
+        <span id="archivist-user-badge" class="badge"></span>
+      </div>
+      <button id="logout-btn-archivist" class="btn btn-secondary">Déconnexion</button>
+    </header>
+
+    <main class="container">
+      <div id="suspended-banner" class="alert-suspended hidden">
+        <strong>Accès suspendu :</strong> l'abonnement de cette société est actuellement bloqué par l'administrateur.
+      </div>
+
+      <div id="archivist-active-content">
+        <!-- Cases dynamiques par département -->
+        <div class="section-header">
+          <h3>Départements</h3>
+          <button id="reset-dept-filter-btn" class="btn btn-small btn-outline hidden">Voir tous les départements</button>
+        </div>
+        <div id="departments-cards" class="dept-cards-grid"></div>
+
+        <!-- Recherche type Google Drive -->
+        <div class="card search-card">
+          <h3>Recherche rapide dans les archives</h3>
+          <input
+            id="archive-search-input"
+            type="search"
+            placeholder="Rechercher par mot, nom, numéro, date ou type de document..."
+          />
+          <div id="archives-results" class="archives-list"></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
