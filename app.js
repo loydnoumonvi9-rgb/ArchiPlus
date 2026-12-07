@@ -3,8 +3,6 @@ import {
   getAuth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  updateEmail,
-  updatePassword,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -22,11 +20,6 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
 // Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBRVnGoQWG_LGNC42c_KUfcrq1DaMDA2A8",
@@ -39,12 +32,10 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-
-const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Instance secondaire pour créer un compte archiviste sans déconnecter le Super Admin
+// Instance secondaire pour créer ou mettre à jour un compte archiviste sans déconnecter le Super Admin
 const secondaryApp = initializeApp(firebaseConfig, "SecondaryApp");
 const secondaryAuth = getAuth(secondaryApp);
 
@@ -384,7 +375,6 @@ editArchivistForm.addEventListener("submit", async (e) => {
   const newPassword = document.getElementById("edit-archivist-password").value;
 
   try {
-    // Vérifier si l'e-mail existe déjà dans users
     const qUsers = query(collection(db, "users"), where("email", "==", newEmail));
     const existing = await getDocs(qUsers);
     const conflict = existing.docs.find((d) => d.id !== oldUid);
@@ -395,7 +385,6 @@ editArchivistForm.addEventListener("submit", async (e) => {
 
     let finalUid = oldUid;
 
-    // Si un mot de passe est fourni, on crée un compte Auth avec le nouvel e-mail unique et on bascule le rattachement
     if (newPassword) {
       const cred = await createUserWithEmailAndPassword(secondaryAuth, newEmail, newPassword);
       finalUid = cred.user.uid;
@@ -460,13 +449,11 @@ async function initArchivist(companyId) {
   suspendedBanner.classList.add("hidden");
   archivistActiveContent.classList.remove("hidden");
 
-  // Écoute des départements en temps réel
   unsubDepartments = onSnapshot(collection(db, "companies", companyId, "departments"), (snap) => {
     allDepartments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     renderDepartmentCards();
   });
 
-  // Écoute des archives de la société
   const qArchives = query(collection(db, "archives"), where("companyId", "==", companyId));
   unsubArchives = onSnapshot(qArchives, (snap) => {
     allArchives = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
