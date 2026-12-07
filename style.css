@@ -15,6 +15,43 @@ body {
   display: none !important;
 }
 
+/* Bandeau discret en haut (suggestion Archiver / Ignorer) */
+.suggestion-bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+}
+
+.suggestion-text {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dept-tag {
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.suggestion-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .auth-wrapper {
   min-height: 100vh;
   display: flex;
@@ -23,9 +60,27 @@ body {
   padding: 16px;
 }
 
-.auth-card {
+.auth-card, .install-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 440px;
+}
+
+.info-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.active-badge-box {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
 }
 
 .container {
@@ -85,7 +140,8 @@ label {
 input[type="text"],
 input[type="email"],
 input[type="password"],
-input[type="search"] {
+input[type="search"],
+input[type="file"] {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #cbd5e1;
@@ -248,11 +304,26 @@ input:focus {
 
 .link-box {
   background: #f1f5f9;
-  padding: 10px;
+  border: 1px solid #e2e8f0;
+  padding: 12px;
   border-radius: 8px;
   margin-bottom: 10px;
   font-size: 13px;
   word-break: break-all;
+}
+
+.link-box a {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.link-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 .section-header {
