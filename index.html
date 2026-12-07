@@ -9,7 +9,46 @@
 <body>
   <div id="toast" class="toast hidden"></div>
 
-  <!-- ÉCRAN DE CONNEXION -->
+  <!-- BANDEAU DISCRET DE SUGGESTION D'ARCHIVAGE (AGENT DÉPARTEMENT ACTIVÉ) -->
+  <div id="archive-suggestion-bar" class="suggestion-bar hidden">
+    <div class="suggestion-text">
+      <strong>ArchiPlus</strong> — Fichier détecté : <span id="detected-file-name">document.pdf</span>
+      <span id="detected-file-dept" class="dept-tag"></span>
+    </div>
+    <div class="suggestion-actions">
+      <button id="btn-confirm-archive" type="button" class="btn btn-small btn-success">Archiver</button>
+      <button id="btn-ignore-archive" type="button" class="btn btn-small btn-secondary">Ignorer</button>
+    </div>
+  </div>
+
+  <!-- ÉCRAN D'INSTALLATION ET D'ACTIVATION D'UN LIEN DE DÉPARTEMENT -->
+  <section id="agent-install-view" class="auth-wrapper hidden">
+    <div class="card install-card">
+      <span class="badge">Agent Département</span>
+      <h1 style="margin-top:8px;">Installer ArchiPlus</h1>
+      <p id="agent-company-label" class="subtitle">Chargement de la société...</p>
+      <p id="agent-dept-label" class="muted">Chargement du département...</p>
+
+      <div id="agent-status-message" class="info-box">
+        Cliquez sur <strong>Installer et activer</strong> pour lier ce poste à votre département et activer la suggestion d'archivage.
+      </div>
+
+      <button id="btn-activate-agent" type="button" class="btn btn-primary full-width">
+        Installer et activer sur ce poste
+      </button>
+
+      <div id="agent-active-panel" class="hidden" style="margin-top:16px;">
+        <div class="active-badge-box">
+          Agent activé pour ce département. La suggestion <strong>Archiver / Ignorer</strong> apparaît en haut lorsqu'un fichier est détecté.
+        </div>
+
+        <label for="test-file-picker" style="margin-top:14px;">Tester la détection d'un fichier (PDF, Word, Excel, image...)</label>
+        <input id="test-file-picker" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ÉCRAN DE CONNEXION (SUPER ADMIN & ARCHIVISTE) -->
   <section id="login-view" class="auth-wrapper">
     <div class="card auth-card">
       <h1>ArchiPlus</h1>
@@ -71,8 +110,8 @@
 
       <!-- Liens générés après création -->
       <div id="generated-links-box" class="card hidden">
-        <h3>Liens d'installation générés</h3>
-        <p class="muted">Partagez chaque lien au département correspondant ou à l'archiviste.</p>
+        <h3>Liens générés (cliquables et partageables)</h3>
+        <p class="muted">Le lien Archiviste ouvre la boîte de réception centrale. Chaque lien Département installe l'agent lié à sa case.</p>
         <div id="generated-links-content"></div>
       </div>
 
